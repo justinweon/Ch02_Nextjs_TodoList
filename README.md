@@ -12,7 +12,7 @@ Dotos is a Next.js migration of a React todo app. Todos are stored per user in S
 
 | | |
 |---|---|
-| **Live site** | _add your Vercel URL here_ |
+| **Live site** | [ch02-nextjs-todo-list-giie.vercel.app](https://ch02-nextjs-todo-list-giie.vercel.app) |
 | **Stack** | Next.js 16 (App Router), React 19, TypeScript, Supabase (Auth + Postgres), Zustand, Tailwind CSS 4 |
 
 ## 🪐 What you can do

@@ -12,7 +12,7 @@ Dotos는 React로 만든 할일 앱을 Next.js로 옮긴 프로젝트입니다. 
 
 | | |
 |---|---|
-| **배포 주소** | _Vercel 주소를 여기에 적어 주세요_ |
+| **배포 주소** | [ch02-nextjs-todo-list-giie.vercel.app](https://ch02-nextjs-todo-list-giie.vercel.app) |
 | **기술 스택** | Next.js 16 (App Router), React 19, TypeScript, Supabase (Auth + Postgres), Zustand, Tailwind CSS 4 |
 
 ## 🪐 할 수 있는 것

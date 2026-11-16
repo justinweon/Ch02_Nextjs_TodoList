@@ -19,8 +19,7 @@ export async function getTodos(): Promise<Todo[]> {
         .order('created_at', { ascending: false });
 
     if (error) {
-        console.error(`할일을 조회하지 못했습니다.`, error.message);
-        return [];
+        throw new Error(`Failed to load todos: ${error.message}`);
     }
 
     if (!data) return [];

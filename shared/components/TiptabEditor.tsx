@@ -35,7 +35,8 @@ export default function TiptabEditor({
         content,
         immediatelyRender: false, // Next.js SSR 환경에서 Hydration mismatch 방지 핵심 옵션
         onUpdate: ({ editor }) => {
-            onChange?.(editor.getHTML());
+            // 비어 있으면 '<p></p>' 대신 빈 문자열을 전달
+            onChange?.(editor.isEmpty ? '' : editor.getHTML());
         },
         editorProps: {
             attributes: {

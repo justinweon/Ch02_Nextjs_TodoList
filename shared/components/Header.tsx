@@ -13,7 +13,7 @@ export default async function Header(): Promise<React.JSX.Element> {
 
     return (
         <header className="flex justify-between p-3 bg-indigo-100 mb-4 items-center">
-            <div>로고로 채워주세요.</div>
+            <div>Dotos</div>
             <div>
                 {user ? (
                     <>

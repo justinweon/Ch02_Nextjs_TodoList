@@ -33,7 +33,8 @@ export async function signUpAction(
 
     const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email: email.trim(),
-        password: password.trim(),
+        // 로그인(signInAction)과 동일하게 비밀번호를 가공하지 않고 그대로 사용
+        password,
     });
 
     if (signUpError || !authData.user) {

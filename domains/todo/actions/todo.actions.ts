@@ -91,4 +91,23 @@ export async function changeTodoStatus(
                 `할일을 찾을 수 없거나 수정 권한이 없습니다. - ID: ${id}`,
         );
     }
+
+    // 목록 캐시를 무효화해 최신 상태가 props로 내려가게 함
+    revalidatePath('/', 'page');
+}
+
+export async function deleteTodoAction(id: string): Promise<void> {
+    const { user } = await getCurrentUser();
+    if (!user) throw new Error('Not authenticated.');
+
+    const supabase = createServerClient();
+    const { error } = await supabase
+        .from('todos')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .is('deleted_at', null);
+
+    if (error) throw new Error(error.message);
+    revalidatePath('/', 'page');
 }

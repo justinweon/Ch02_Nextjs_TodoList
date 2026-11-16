@@ -21,7 +21,12 @@ const initialForm: FormType = {
 export default function SignInForm(): React.JSX.Element {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const redirectUrl = searchParams.get('redirectUrl') || '/';
+    // 외부 사이트로 보내는 주소(//evil.com 등)를 막기 위해 내부 경로만 허용
+    const rawRedirect = searchParams.get('redirectUrl') || '/';
+    const redirectUrl =
+        rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+            ? rawRedirect
+            : '/';
 
     const [state, formAction, isPending] = useActionState(
         signInAction,

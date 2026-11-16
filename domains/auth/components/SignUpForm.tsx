@@ -73,7 +73,7 @@ export default function SignUpForm(): React.JSX.Element {
                 <div className="flex mb-2 items-center">
                     <label className="basis-30">회원명</label>
                     <Input
-                        type="name"
+                        type="text"
                         name="name"
                         placeholder="회원명을 입력하세요."
                         value={form.name}

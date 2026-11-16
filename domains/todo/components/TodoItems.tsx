@@ -3,19 +3,9 @@
 import { Button } from '@/shared/components/ui/button';
 import Link from 'next/link';
 import { FaHeart, FaRegHeart } from 'react-icons/fa';
+import { STATUS_ENTRIES, TODO_STATUS_MAP } from '../constants/todo.constants';
 import { usePinStore } from '../store/usePinStore';
 import type { Todo, TodoStatus } from '../types/todo.types';
-
-export const TODO_STATUS_MAP: Record<TodoStatus, string> = {
-    READY: '준비중',
-    PROGRESS: '진행중',
-    DONE: '완료',
-} as const;
-
-const STATUS_ENTRIES = Object.entries(TODO_STATUS_MAP) as [
-    TodoStatus,
-    string,
-][];
 
 interface TodoItemsProps {
     status?: TodoStatus;
@@ -41,7 +31,7 @@ export default function TodoItems({
         : items;
 
     if (filteredItems.length === 0) {
-        return null;
+        return <p className="text-sm text-gray-400">아직 할일이 없습니다.</p>;
     }
 
     return (

@@ -19,12 +19,11 @@ export async function getTodoById(id: string): Promise<Todo | null> {
         .is('deleted_at', null)
         .maybeSingle();
 
+    // DB 오류는 던져서 error.tsx가 처리하고, "없는 데이터"만 null(404)로 구분
     if (error) {
-        console.error(
-            `할일을 조회하지 못했습니다. [id: ${id}]:`,
-            error.message,
+        throw new Error(
+            `할일을 조회하지 못했습니다. [id: ${id}]: ${error.message}`,
         );
-        return null;
     }
 
     if (!data) return null;

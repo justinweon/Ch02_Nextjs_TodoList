@@ -13,7 +13,9 @@ export function validateTodoInput(
         errors.title = '할일 제목을 입력해 주세요.';
     }
 
-    if (!input.content || !input.content.trim()) {
+    // 에디터가 비어 있어도 '<p></p>' 같은 HTML이 오므로 태그를 제거한 순수 텍스트로 검사
+    const plainContent = (input.content ?? '').replace(/<[^>]*>/g, '').trim();
+    if (!plainContent) {
         errors.content = '할일 내용을 입력해 주세요.';
     }
 

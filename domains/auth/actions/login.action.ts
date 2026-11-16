@@ -43,7 +43,7 @@ export async function signInAction(
         .eq('id', authData.user.id)
         .single();
 
-    if (!profile || profile.deletedAt) {
+    if (!profile || profile.deleted_at) {
         await supabase.auth.signOut();
         return {
             success: false,

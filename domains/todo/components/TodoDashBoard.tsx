@@ -2,7 +2,7 @@
 
 import { Button } from '@/shared/components/ui/button';
 import Link from 'next/link';
-import { useOptimistic, useState, useTransition } from 'react';
+import { useOptimistic, useTransition } from 'react';
 import { changeTodoStatus } from '../actions/todo.actions';
 import type { Todo, TodoStatus } from '../types/todo.types';
 import TodoItems from './TodoItems';
@@ -19,12 +19,13 @@ interface OptimisticUpdateType {
 export default function TodoDashBoard({
     initialItems,
 }: TodoDashBoardProps): React.JSX.Element {
-    const [items, setItems] = useState<Todo[]>(initialItems);
     const [isPending, startTransition] = useTransition();
 
-    // 낙관적 상태 관리 훅
+    // 서버가 내려준 props(initialItems)를 유일한 진실의 원천으로 사용합니다.
+    // useState(initialItems)로 복사해 두면 최초 렌더 값만 쓰여서, 등록/삭제 후
+    // 서버 데이터가 갱신돼도 화면이 옛 값에 머무르는 문제가 생깁니다.
     const [optimisticItems, setOptimisticItems] = useOptimistic(
-        items,
+        initialItems,
         (currentItems, { id, nextStatus }: OptimisticUpdateType) =>
             currentItems.map((item) =>
                 item.id === id ? { ...item, status: nextStatus } : item,
@@ -33,7 +34,7 @@ export default function TodoDashBoard({
 
     const onClick = (id: string, status: TodoStatus) => {
         // 이미 동일한 상태인 경우 불필요한 요청 방지
-        const currentItem = items.find((item) => item.id === id);
+        const currentItem = initialItems.find((item) => item.id === id);
         if (currentItem && currentItem.status === status) {
             return;
         }
@@ -42,17 +43,10 @@ export default function TodoDashBoard({
             // UI 즉시 반영(낙관적 상태로 선반영)
             setOptimisticItems({ id, nextStatus: status });
             try {
-                // 서버에 상태 반영
+                // 서버에 상태 반영 (액션이 revalidatePath로 최신 props를 내려줌)
                 await changeTodoStatus(id, status);
-
-                // 서버에 반영 성공 시 실제 상태 동기화
-                setItems((prev) =>
-                    prev.map((item) =>
-                        item.id === id ? { ...item, status } : item,
-                    ),
-                );
             } catch (error) {
-                // 실패 시 startTransition이 종료 되면서 자동으로 items(원래 상태)로 롤백됨
+                // 실패 시 startTransition이 종료 되면서 initialItems(원래 상태)로 자동 롤백됨
                 console.error('상태 변경 실패:', error);
                 alert(
                     '할일 상태 변경에 실패하였습니다. 잠시 후 다시 시도하세요.',

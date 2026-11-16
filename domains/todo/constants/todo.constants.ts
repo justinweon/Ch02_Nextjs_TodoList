@@ -1,14 +1,31 @@
 import type { TodoStatus } from '../types/todo.types';
 
-// 서버/클라이언트 컴포넌트가 함께 쓰는 순수 상수입니다.
-// 'use client' 파일 안에 두면 서버 컴포넌트에서 값을 읽을 수 없으므로 별도 파일로 분리합니다.
+// Plain constants shared by server and client components.
+// They live outside any 'use client' file so a server component can read them.
 export const TODO_STATUS_MAP: Record<TodoStatus, string> = {
-    READY: '준비중',
-    PROGRESS: '진행중',
-    DONE: '완료',
+    READY: 'Ready',
+    PROGRESS: 'Ongoing',
+    DONE: 'Done',
 };
 
 export const STATUS_ENTRIES = Object.entries(TODO_STATUS_MAP) as [
     TodoStatus,
     string,
 ][];
+
+// Tabs of the void board: every todo, one per status, and the liked ones.
+export type VoidTab = 'ALL' | TodoStatus | 'LIKES';
+
+export const VOID_TABS: { key: VoidTab; label: string }[] = [
+    { key: 'ALL', label: 'All' },
+    { key: 'READY', label: 'Ready' },
+    { key: 'PROGRESS', label: 'Ongoing' },
+    { key: 'DONE', label: 'Done' },
+    { key: 'LIKES', label: 'Likes' },
+];
+
+// Turns a `?tab=` query value into a tab, falling back to ALL for anything unknown.
+export function toVoidTab(value: string | string[] | undefined): VoidTab {
+    const key = (Array.isArray(value) ? value[0] : value)?.toUpperCase();
+    return VOID_TABS.find((tab) => tab.key === key)?.key ?? 'ALL';
+}

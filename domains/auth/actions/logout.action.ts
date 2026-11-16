@@ -12,7 +12,7 @@ export async function logoutAction(): Promise<ActionState> {
     if (error) {
         return {
             success: false,
-            message: `로그아웃 처리 중 오류가 발생했습니다: ${error.message}`,
+            message: `Could not log out: ${error.message}`,
         };
     }
 

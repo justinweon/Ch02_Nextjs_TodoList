@@ -1,12 +1,10 @@
 'use client';
 
 import { logoutAction } from '@/domains/auth/actions/logout.action';
-import { Button } from '@/shared/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { FiLogOut } from 'react-icons/fi';
 
-export default function SignOutButton() {
+export default function SignOutButton(): React.JSX.Element {
     const router = useRouter();
     const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -17,23 +15,19 @@ export default function SignOutButton() {
             router.push('/');
             router.refresh();
         } else {
-            alert(result.message || '로그아웃에 실패했습니다.');
+            alert(result.message || 'Could not log out. Try again.');
             setIsSigningOut(false);
         }
     };
 
     return (
-        <Button
+        <button
             type="button"
-            variant="outline"
-            size="sm"
+            className="go"
             disabled={isSigningOut}
             onClick={onLogout}
         >
-            <FiLogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">
-                {isSigningOut ? '로그아웃 중...' : '로그아웃'}
-            </span>
-        </Button>
+            {isSigningOut ? 'Logging out...' : 'Log out'}
+        </button>
     );
 }

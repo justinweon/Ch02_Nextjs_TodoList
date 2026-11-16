@@ -1,9 +1,5 @@
-import SignInForm from '@/domains/auth/components/SignInForm';
+import AuthGate from '@/domains/auth/components/AuthGate';
+
 export default function SignInPage(): React.JSX.Element {
-    return (
-        <>
-            <h1>로그인</h1>
-            <SignInForm />
-        </>
-    );
+    return <AuthGate mode="signin" />;
 }

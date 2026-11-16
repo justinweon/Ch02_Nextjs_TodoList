@@ -33,7 +33,7 @@ export async function signInAction(
     if (signInError || !authData.user) {
         return {
             success: false,
-            message: '이메일 또는 비밀번호가 일치하지 않습니다.',
+            message: 'Wrong email or password.',
         };
     }
 
@@ -47,7 +47,7 @@ export async function signInAction(
         await supabase.auth.signOut();
         return {
             success: false,
-            message: '탈퇴 처리되었거나 프로필이 존재하지 않는 계정입니다.',
+            message: 'This account is closed or has no profile.',
         };
     }
 
@@ -55,6 +55,6 @@ export async function signInAction(
 
     return {
         success: true,
-        message: '로그인되었습니다.',       
+        message: 'Signed in.',       
     };
 }

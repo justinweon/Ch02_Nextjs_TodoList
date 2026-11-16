@@ -1,10 +1,5 @@
-import SignUpForm from '@/domains/auth/components/SignUpForm';
+import AuthGate from '@/domains/auth/components/AuthGate';
 
-export default function signUpPage(): React.JSX.Element {
-    return (
-        <>
-            <h1>회원가입</h1>
-            <SignUpForm />
-        </>
-    );
+export default function SignUpPage(): React.JSX.Element {
+    return <AuthGate mode="signup" />;
 }

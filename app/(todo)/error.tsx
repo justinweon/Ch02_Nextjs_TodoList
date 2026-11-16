@@ -1,6 +1,6 @@
 'use client';
 
-// 이 라우트 그룹 안에서 던져진 오류를 잡는 경계입니다. (Header는 유지되고 본문만 대체됩니다.)
+// Error boundary for this route group. The void shell (stars, alien) stays; only the page is replaced.
 export default function TodoError({
     reset,
 }: {
@@ -8,11 +8,14 @@ export default function TodoError({
     reset: () => void;
 }): React.JSX.Element {
     return (
-        <div className="p-4">
-            <p>할일을 불러오지 못했습니다.</p>
-            <button type="button" onClick={reset} className="underline">
-                다시 시도
-            </button>
+        <div className="void-page">
+            <section className="void-card" role="alert">
+                <p className="void-link">* signal lost</p>
+                <h1>Could not load your todos</h1>
+                <button type="button" className="void-pill" onClick={reset}>
+                    Try again
+                </button>
+            </section>
         </div>
     );
 }

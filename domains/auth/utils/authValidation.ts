@@ -8,15 +8,15 @@ export function validateSignInInput(
     const errors: Record<string, string> = {};
 
     if (!input.email || !input.email.trim()) {
-        errors.email = '이메일 주소를 입력해 주세요.';
+        errors.email = 'Enter your email address.';
     } else if (!EMAIL_REGEX.test(input.email.trim())) {
-        errors.email = '올바른 이메일 형식이 아닙니다.';
+        errors.email = 'That email address does not look right.';
     }
 
     if (!input.password) {
-        errors.password = '비밀번호를 입력해 주세요.';
+        errors.password = 'Enter your password.';
     } else if (input.password.length < 6) {
-        errors.password = '비밀번호는 최소 6자 이상이어야 합니다.';
+        errors.password = 'Passwords are at least 6 characters.';
     }
 
     return errors;
@@ -28,27 +28,27 @@ export function validateSignUpInput(
     const errors: Record<string, string> = {};
 
     if (!input.name || !input.name.trim()) {
-        errors.name = '이름(닉네임)을 입력해 주세요.';
+        errors.name = 'Enter your name.';
     } else if (input.name.trim().length < 2) {
-        errors.name = '이름은 최소 2자 이상 입력해야 합니다.';
+        errors.name = 'Names need at least 2 characters.';
     }
 
     if (!input.email || !input.email.trim()) {
-        errors.email = '이메일 주소를 입력해 주세요.';
+        errors.email = 'Enter your email address.';
     } else if (!EMAIL_REGEX.test(input.email.trim())) {
-        errors.email = '올바른 이메일 형식이 아닙니다.';
+        errors.email = 'That email address does not look right.';
     }
 
     if (!input.password) {
-        errors.password = '비밀번호를 입력해 주세요.';
+        errors.password = 'Enter your password.';
     } else if (input.password.length < 8) {
-        errors.password = '비밀번호는 최소 8자 이상이어야 합니다.';
+        errors.password = 'Use at least 8 characters.';
     }
 
     if (!input.passwordConfirm) {
-        errors.passwordConfirm = '비밀번호 확인을 입력해 주세요.';
+        errors.passwordConfirm = 'Confirm your password.';
     } else if (input.password !== input.passwordConfirm) {
-        errors.passwordConfirm = '비밀번호가 일치하지 않습니다.';
+        errors.passwordConfirm = 'The passwords do not match.';
     }
 
     return errors;

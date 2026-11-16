@@ -17,7 +17,7 @@ export async function addTodoAction(
     if (!user) {
         return {
             success: false,
-            message: '로그인이 필요한 서비스 입니다.',
+            message: 'Sign in to add todos.',
         };
     }
 
@@ -49,7 +49,7 @@ export async function addTodoAction(
     if (todoError) {
         return {
             success: false,
-            message: `할일 등록에 실패했습니다: ${todoError.message}`,
+            message: `Could not add the todo: ${todoError.message}`,
         };
     }
 
@@ -57,7 +57,7 @@ export async function addTodoAction(
 
     return {
         success: true,
-        message: '할일이 등록되었습니다.',
+        message: 'Todo added.',
         data: { id: todo.id },
     };
 }
@@ -68,7 +68,7 @@ export async function changeTodoStatus(
 ): Promise<void> {
     const { user } = await getCurrentUser();
     if (!user) {
-        throw new Error('인증되지 않은 사용자입니다.');
+        throw new Error('Not signed in.');
     }
 
     const supabase = createServerClient();
@@ -88,7 +88,7 @@ export async function changeTodoStatus(
     if (error || !data) {
         throw new Error(
             error?.message ??
-                `할일을 찾을 수 없거나 수정 권한이 없습니다. - ID: ${id}`,
+                `Todo not found, or it is not yours. ID: ${id}`,
         );
     }
 

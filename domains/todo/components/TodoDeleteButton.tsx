@@ -1,41 +1,56 @@
 'use client';
 
-import { Button } from '@/shared/components/ui/button';
+import { emitBurst } from '@/shared/lib/voidFx';
 import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { deleteTodoAction } from '../actions/todo.actions';
 import { usePinStore } from '../store/usePinStore';
 
 interface TodoDeleteButtonProps {
     id: string;
+    // Lets the board close the opened planet once the todo is gone.
+    onDeleted?: () => void;
 }
 
 export default function TodoDeleteButton({
     id,
+    onDeleted,
 }: TodoDeleteButtonProps): React.JSX.Element {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
+    // First press arms the button, second press deletes. No browser dialog needed.
+    const [armed, setArmed] = useState(false);
     const removePin = usePinStore((state) => state.remove);
 
     const onDelete = () => {
-        if (!confirm('이 할일을 삭제할까요?')) return;
+        if (!armed) {
+            setArmed(true);
+            return;
+        }
 
         startTransition(async () => {
             try {
                 await deleteTodoAction(id);
-                // 브라우저(localStorage)에 남은 찜 데이터도 함께 정리
+                // The like lives in this browser (localStorage), so clear it here too.
                 removePin(id);
+                emitBurst(window.innerWidth / 2, window.innerHeight / 2);
+                onDeleted?.();
                 router.replace('/');
             } catch (error) {
-                console.error('삭제 실패:', error);
-                alert('삭제에 실패했습니다. 잠시 후 다시 시도하세요.');
+                console.error('Delete failed:', error);
+                setArmed(false);
+                alert('Could not delete this todo. Try again in a moment.');
             }
         });
     };
 
     return (
-        <Button variant="outline" disabled={isPending} onClick={onDelete}>
-            {isPending ? '삭제 중...' : '삭제'}
-        </Button>
+        <button type="button" disabled={isPending} onClick={onDelete}>
+            {isPending
+                ? 'Deleting...'
+                : armed
+                  ? 'Press again to delete'
+                  : 'Delete'}
+        </button>
     );
 }

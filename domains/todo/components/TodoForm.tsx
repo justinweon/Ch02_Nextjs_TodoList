@@ -1,105 +1,120 @@
 'use client';
 
-import TiptabEditor from '@/shared/components/TiptabEditor';
-import { Button } from '@/shared/components/ui/button';
-import { Input } from '@/shared/components/ui/input';
-import { INITIAL_ACTION_STATE } from '@/shared/types/action.types';
+import {
+    INITIAL_ACTION_STATE,
+    type ActionState,
+} from '@/shared/types/action.types';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChangeEvent, useActionState, useEffect, useState } from 'react';
-import { FiAlertCircle } from 'react-icons/fi';
+import { ChangeEvent, useActionState, useState } from 'react';
 import { addTodoAction } from '../actions/todo.actions';
+
+interface TodoFormProps {
+    // inline: the command line at the bottom of the board.
+    // default: the standalone form on /todo/new.
+    inline?: boolean;
+}
 
 interface FormState {
     title: string;
     content: string;
 }
 
-const initialState: FormState = {
-    title: '',
-    content: '',
-};
+const emptyForm: FormState = { title: '', content: '' };
 
-export default function TodoForm() {
+export default function TodoForm({
+    inline = false,
+}: TodoFormProps): React.JSX.Element {
     const router = useRouter();
+    const [show, setShow] = useState(false);
+    // Controlled inputs: what you typed stays put when the server rejects it.
+    const [form, setForm] = useState(emptyForm);
+    const onChange = (e: ChangeEvent<HTMLInputElement>) =>
+        setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
     const [state, formAction, isPending] = useActionState(
-        addTodoAction,
+        async (prev: ActionState, formData: FormData) => {
+            const result = await addTodoAction(prev, formData);
+            if (result.success) {
+                setForm(emptyForm);
+                // The board refreshes itself (the action revalidates "/");
+                // the standalone page goes back to the board.
+                if (!inline) router.replace('/');
+            }
+            return result;
+        },
         INITIAL_ACTION_STATE,
     );
 
-    const [form, setForm] = useState(initialState);
-    const onChange = (e: ChangeEvent<HTMLInputElement> | string) => {
-        setForm((prev) => {
-            let key, value;
-            if (typeof e === 'string') {
-                key = 'content';
-                value = e;
-            } else {
-                key = e.target.name;
-                value = e.target.value;
-            }
+    const error =
+        state.errors?.title ||
+        state.errors?.content ||
+        (!state.success && state.message) ||
+        '';
 
-            return { ...prev, [key]: value };
-        });
-    };
-
-    useEffect(() => {
-        if (state.success) {
-            // 등록이 완료되면 할일 목록으로 이동
-            router.replace('/');
-            router.refresh();
-        }
-    }, [state.success, router]);
-    return (
-        <div>
-            {state.message && !state.success && (
-                <div className="mb-6 flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-600">
-                    <FiAlertCircle className="h-4 w-4 shrink-0" />
-                    <span>{state.message}</span>
-                </div>
+    const fields = (
+        <form
+            action={formAction}
+            className="void-form"
+            noValidate
+            autoComplete="off"
+        >
+            <input
+                className="void-input"
+                name="title"
+                placeholder="Title"
+                aria-label="Title"
+                maxLength={32}
+                value={form.title}
+                onChange={onChange}
+            />
+            <input
+                className="void-input"
+                name="content"
+                placeholder="What needs doing"
+                aria-label="Description"
+                maxLength={120}
+                value={form.content}
+                onChange={onChange}
+            />
+            <button className="void-pill" type="submit" disabled={isPending}>
+                {isPending ? 'Adding...' : 'Add'}
+            </button>
+            {error && (
+                <p className="void-err" role="alert">
+                    {error}
+                </p>
             )}
-            <form action={formAction} noValidate autoComplete="off">
-                <input type="hidden" name="content" value={form.content} />
-                <div className="flex mb-2 items-center">
-                    <label className="basis-30">할일</label>
-                    <div className="grow">
-                        <Input
-                            type="text"
-                            name="title"
-                            value={form.title}
-                            onChange={onChange}
-                            className="grow"
-                            placeholder="할일을 입력하세요..."
-                        />
-                        {state.errors?.title && (
-                            <div className="mb-4">
-                                <FiAlertCircle />
-                                {state.errors.title}
-                            </div>
-                        )}
-                    </div>
-                </div>
+        </form>
+    );
 
-                <div className="flex">
-                    <label className="basis-30">내용</label>
-                    <div className="grow">
-                        <TiptabEditor
-                            content={form.content}
-                            onChange={onChange}
-                        />
-                        {state.errors?.content && (
-                            <div className="mb-4">
-                                <FiAlertCircle />
-                                {state.errors.content}
-                            </div>
-                        )}
-                    </div>
-                </div>
+    if (inline) {
+        return (
+            <>
+                <button
+                    type="button"
+                    aria-expanded={show}
+                    onClick={() => setShow((prev) => !prev)}
+                >
+                    &gt; new todo_
+                </button>
+                {show && fields}
+            </>
+        );
+    }
 
-                <Button type="submit" disabled={isPending}>
-                    등록하기
-                </Button>
-            </form>
+    return (
+        <div className="void-page">
+            <section className="void-card">
+                <p className="void-link">* new todo</p>
+                <h1>Launch a todo</h1>
+                {fields}
+                <p style={{ marginTop: 14 }}>
+                    <Link href="/" className="void-link">
+                        Back to the void
+                    </Link>
+                </p>
+            </section>
         </div>
     );
 }

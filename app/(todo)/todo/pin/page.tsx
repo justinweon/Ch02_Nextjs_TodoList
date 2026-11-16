@@ -1,9 +1,6 @@
-'use client';
-import TodoItems from '@/domains/todo/components/TodoItems';
-import { usePinStore } from '@/domains/todo/store/usePinStore';
+import { redirect } from 'next/navigation';
 
-export default function PinPage(): React.JSX.Element {
-    const items = usePinStore((state) => state.items);
-
-    return <TodoItems items={items} pinnedItem={true} />;
+// Liked todos now live on the board as a tab. This route stays so old links keep working.
+export default function PinPage(): never {
+    redirect('/?tab=likes');
 }

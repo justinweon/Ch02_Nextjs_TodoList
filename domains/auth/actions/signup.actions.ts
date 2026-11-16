@@ -47,8 +47,8 @@ export async function signUpAction(
         return {
             success: false,
             message: isDuplicate
-                ? '이미 가입된 이메일 주소입니다. 다른 이메일을 사용해 주세요.'
-                : `회원가입에 실패했습니다: ${signUpError?.message || '알 수 없는 오류'}`,
+                ? 'That email is already registered. Try another one.'
+                : `Could not create the account: ${signUpError?.message || 'unknown error'}`,
         };
     }
 
@@ -65,7 +65,7 @@ export async function signUpAction(
     if (profileError) {
         return {
             success: false,
-            message: `회원 프로필 생성에 실패했습니다: ${profileError.message}`,
+            message: `Could not create the profile: ${profileError.message}`,
         };
     }
 
@@ -73,7 +73,7 @@ export async function signUpAction(
 
     return {
         success: true,
-        message: '회원가입이 완료되었습니다.',
+        message: 'Account created.',
         data: { userId },
     };
 }

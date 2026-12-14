@@ -18,7 +18,7 @@ export function planetLook(id: string): PlanetLook {
     }
     return {
         kind: (hash % 4) as PlanetKind,
-        diameter: 126 + ((hash >>> 3) % 27),
+        diameter: 108 + ((hash >>> 3) % 23),
     };
 }
 

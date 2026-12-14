@@ -5,7 +5,8 @@ export function toTodo(data: TodoResponse): Todo {
         id: data.id,
         userId: data.user_id,
         userName: data.user_name,
-        status: data.status,
+        // Older rows may still say READY; the UI only knows On it (PROGRESS) and Done.
+        status: data.status === 'READY' ? 'PROGRESS' : data.status,
         title: data.title,
         content: data.content,
         createdAt: data.created_at,

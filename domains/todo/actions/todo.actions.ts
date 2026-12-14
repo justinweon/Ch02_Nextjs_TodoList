@@ -37,7 +37,7 @@ export async function addTodoAction(
     const { data: todo, error: todoError } = await supabase
         .from('todos')
         .insert({
-            status: 'READY',
+            status: 'PROGRESS',
             title,
             content,
             user_id: user.id,
@@ -110,4 +110,4 @@ export async function deleteTodoAction(id: string): Promise<void> {
 
     if (error) throw new Error(error.message);
     revalidatePath('/', 'page');
-}
+}

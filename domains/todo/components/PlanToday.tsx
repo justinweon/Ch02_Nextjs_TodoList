@@ -32,6 +32,7 @@ interface PlanTodayProps {
     onEdit: () => void;
     onPlanMore: () => void;
     onCreate: (title: string, minutes: number) => Promise<string | null>;
+    syncError: string; // loading or saving the plan failed
 }
 
 const MIN_SPAN = 60;
@@ -51,6 +52,7 @@ export default function PlanToday({
     onEdit,
     onPlanMore,
     onCreate,
+    syncError,
 }: PlanTodayProps): React.JSX.Element {
     const [size, setSize] = useState({ W: 0, H: 0 });
     const [startText, setStartText] = useState(formatMinutes(start));
@@ -281,9 +283,9 @@ export default function PlanToday({
                 end&nbsp;&nbsp; {rangeField('end')}
             </label>
 
-            {message && (
+            {(message || syncError) && (
                 <p className="void-plan-msg" role="alert">
-                    {message}
+                    {message || syncError}
                 </p>
             )}
 

@@ -132,7 +132,8 @@ export default function TodoDashBoard({
         id: string;
         minutes: number | null;
     } | null>(null);
-    const planHydrated = usePlanStore((state) => state._hasHydrated);
+    const planHydrated = usePlanStore((state) => state.loaded);
+    const planSyncError = usePlanStore((state) => state.syncError);
     const slots = usePlanStore((state) => state.slots);
     const doneIds = usePlanStore((state) => state.done);
     const planStart = usePlanStore((state) => state.start);
@@ -181,10 +182,10 @@ export default function TodoDashBoard({
             .sort((a, b) => a.minutes - b.minutes);
     }, [optimisticItems, slots, doneIds, planHydrated]);
 
-    // A plan from an earlier day is dropped as soon as the store has loaded.
+    // Load today's plan from the server (opening the panel checks the date again).
     useEffect(() => {
-        if (planHydrated) startDay(todayKey());
-    }, [planHydrated, startDay]);
+        startDay(todayKey());
+    }, [startDay]);
 
     useEffect(() => {
         planRef.current = {
@@ -800,6 +801,7 @@ export default function TodoDashBoard({
                     onEdit={() => setConfirmed(false)}
                     onPlanMore={clearPlan}
                     onCreate={onCreatePlanned}
+                    syncError={planSyncError}
                 />
             )}
 

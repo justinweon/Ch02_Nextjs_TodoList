@@ -1,6 +1,7 @@
 'use client';
 
 import { emitBurst, prefersReducedMotion } from '@/shared/lib/voidFx';
+import { INITIAL_ACTION_STATE } from '@/shared/types/action.types';
 import {
     useCallback,
     useEffect,
@@ -10,11 +11,22 @@ import {
     useState,
     useTransition,
 } from 'react';
-import { changeTodoStatus } from '../actions/todo.actions';
+import { addTodoAction, changeTodoStatus } from '../actions/todo.actions';
 import { VOID_TABS, type VoidTab } from '../constants/todo.constants';
 import { usePinStore } from '../store/usePinStore';
+import { usePlanStore } from '../store/usePlanStore';
 import type { Todo, TodoStatus } from '../types/todo.types';
 import { BOX_RATIO, OPEN_DIAMETER, planetLook } from '../utils/planetLook';
+import {
+    PLAN_DIA,
+    PLAN_DIA_CONFIRMED,
+    formatMinutes,
+    minutesAtY,
+    planBox,
+    todayKey,
+    yOfMinutes,
+} from '../utils/planLine';
+import PlanToday, { type PlanRow } from './PlanToday';
 import TodoForm from './TodoForm';
 import TodoPlanet from './TodoPlanet';
 
@@ -38,15 +50,35 @@ interface Body {
     cruise: number; // normal drifting speed
     phase: number; // offsets the bobbing so planets don't move in sync
     hold: boolean; // hovered or focused: stay put
-    mode: 'drift' | 'target' | 'open';
+    mode: 'drift' | 'target' | 'open' | 'drag';
     tx: number;
     ty: number;
     rot: number;
     dia: number;
     box: number;
+    scale: number; // planets shrink while they sit on the plan line
+    dragDia: number | null; // while dragged: the size to shrink to (on the line), or full size
+}
+
+// What the animation loop needs to know about today's plan.
+interface PlanView {
+    open: boolean;
+    slots: Record<string, number>; // only todos that are still on the line
+    confirmed: boolean;
+    start: number;
+    end: number;
+}
+
+interface DragState {
+    id: string;
+    sx: number;
+    sy: number;
+    moved: boolean;
+    minutes: number | null; // the time under the planet while it is on the line
 }
 
 const GATHER_MS = 2000;
+const POP_GAP_MS = 320; // between the planets popping when the day is done
 const CELL = 168; // spacing between gathered planets
 const TOP_SAFE = 44; // keep planets clear of the tabs
 const BOTTOM_SAFE = 108; // ...and of the alien and the command line
@@ -94,11 +126,82 @@ export default function TodoDashBoard({
         [pinned, likeReady],
     );
 
+    const [planOpen, setPlanOpen] = useState(false);
+    const [flashKey, setFlashKey] = useState(0);
+    const [drag, setDrag] = useState<{
+        id: string;
+        minutes: number | null;
+    } | null>(null);
+    const planHydrated = usePlanStore((state) => state._hasHydrated);
+    const slots = usePlanStore((state) => state.slots);
+    const doneIds = usePlanStore((state) => state.done);
+    const planStart = usePlanStore((state) => state.start);
+    const planEnd = usePlanStore((state) => state.end);
+    const confirmed = usePlanStore((state) => state.confirmed);
+    const finished = usePlanStore((state) => state.finished);
+    const startDay = usePlanStore((state) => state.startDay);
+    const setRange = usePlanStore((state) => state.setRange);
+    const placeOnPlan = usePlanStore((state) => state.place);
+    const unplace = usePlanStore((state) => state.unplace);
+    const toggleDone = usePlanStore((state) => state.toggleDone);
+    const setConfirmed = usePlanStore((state) => state.setConfirmed);
+    const finishPlan = usePlanStore((state) => state.finish);
+    const clearPlan = usePlanStore((state) => state.clear);
+
     const bodiesRef = useRef(new Map<string, Body>());
     const elementsRef = useRef(new Map<string, HTMLElement>());
     const itemsRef = useRef(optimisticItems);
     const seededRef = useRef(false);
     const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const planRef = useRef<PlanView>({
+        open: false,
+        slots: {},
+        confirmed: false,
+        start: 0,
+        end: 1440,
+    });
+    const dragRef = useRef<DragState | null>(null);
+    const suppressClickRef = useRef(false);
+    const popTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+    const poppingRef = useRef(false);
+
+    // Todos on today's line that are not done yet, in time order.
+    const planned = useMemo<PlanRow[]>(() => {
+        if (!planHydrated) return [];
+        return optimisticItems
+            .filter(
+                (item) => slots[item.id] !== undefined && item.status !== 'DONE',
+            )
+            .map((item) => ({
+                id: item.id,
+                title: item.title,
+                minutes: slots[item.id],
+                done: doneIds.includes(item.id),
+            }))
+            .sort((a, b) => a.minutes - b.minutes);
+    }, [optimisticItems, slots, doneIds, planHydrated]);
+
+    // A plan from an earlier day is dropped as soon as the store has loaded.
+    useEffect(() => {
+        if (planHydrated) startDay(todayKey());
+    }, [planHydrated, startDay]);
+
+    useEffect(() => {
+        planRef.current = {
+            open: planOpen && planHydrated,
+            slots: Object.fromEntries(
+                planned.map((row) => [row.id, row.minutes]),
+            ),
+            confirmed,
+            start: planStart,
+            end: planEnd,
+        };
+    }, [planOpen, planHydrated, planned, confirmed, planStart, planEnd]);
+
+    useEffect(() => {
+        const timers = popTimersRef.current;
+        return () => timers.forEach(clearTimeout);
+    }, []);
 
     const matches = useCallback(
         (item: Todo, target: VoidTab) =>
@@ -143,6 +246,8 @@ export default function TodoDashBoard({
                 rot: 0,
                 dia,
                 box,
+                scale: 1,
+                dragDia: null,
             });
             if (born) emitBurst(W / 2, H / 2);
         }
@@ -160,14 +265,35 @@ export default function TodoDashBoard({
         const frame = (t: number) => {
             const W = window.innerWidth;
             const H = window.innerHeight;
+            const plan = planRef.current;
+            const pbox = plan.open ? planBox(W, H, plan.confirmed) : null;
+            const planDia = plan.confirmed ? PLAN_DIA_CONFIRMED : PLAN_DIA;
 
             for (const [id, body] of bodiesRef.current) {
                 const el = elementsRef.current.get(id);
                 if (!el) continue;
                 let bob = 0;
                 let rot = 0;
+                let scaleTo = 1;
+                const slot =
+                    pbox && body.mode === 'drift' ? plan.slots[id] : undefined;
 
-                if (body.mode === 'drift') {
+                if (body.mode === 'drag') {
+                    // Follow the pointer, or the spot on the line it is over.
+                    if (body.dragDia) scaleTo = body.dragDia / body.dia;
+                    const ease = still ? 1 : 0.4;
+                    body.x += (body.tx - body.x) * ease;
+                    body.y += (body.ty - body.y) * ease;
+                } else if (pbox && slot !== undefined) {
+                    // On the plan line: shrink and sit at its time.
+                    scaleTo = planDia / body.dia;
+                    body.tx = pbox.lineX - body.box / 2;
+                    body.ty =
+                        yOfMinutes(pbox, slot, plan.start, plan.end) - body.box / 2;
+                    const ease = still ? 1 : 0.12;
+                    body.x += (body.tx - body.x) * ease;
+                    body.y += (body.ty - body.y) * ease;
+                } else if (body.mode === 'drift') {
                     if (!body.hold) {
                         body.x += body.vx;
                         body.y += body.vy;
@@ -198,6 +324,14 @@ export default function TodoDashBoard({
                             body.y = maxY;
                             body.vy = -Math.abs(body.vy);
                         }
+                        // With the plan panel open, free planets keep to the left of it.
+                        // A gentle push, not a jump, so one already inside drifts out.
+                        if (pbox) {
+                            const panelMaxX = pbox.left - body.box + pad - 6;
+                            if (body.x > panelMaxX) {
+                                body.vx = -Math.max(Math.abs(body.vx), 1.5);
+                            }
+                        }
                         if (!still) {
                             bob = Math.sin(t / 1700 + body.phase) * 5;
                             rot = Math.sin(t / 2600 + body.phase) * 4;
@@ -218,7 +352,11 @@ export default function TodoDashBoard({
                     body.y += (body.ty - body.y) * ease;
                 }
 
-                el.style.transform = `translate(${body.x.toFixed(1)}px,${(body.y + bob).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
+                body.scale += (scaleTo - body.scale) * (still ? 1 : 0.15);
+                if (Math.abs(body.scale - scaleTo) < 0.002) body.scale = scaleTo;
+                const scale =
+                    body.scale === 1 ? '' : ` scale(${body.scale.toFixed(3)})`;
+                el.style.transform = `translate(${body.x.toFixed(1)}px,${(body.y + bob).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)${scale}`;
             }
             raf = requestAnimationFrame(frame);
         };
@@ -253,6 +391,14 @@ export default function TodoDashBoard({
     }, [openId]);
 
     const openPlanet = (id: string) => {
+        // A drag that just ended is not a click.
+        if (suppressClickRef.current) return;
+        // On the plan line a planet is not opened: once the day is confirmed,
+        // a click ticks it off instead.
+        if (planRef.current.open && planRef.current.slots[id] !== undefined) {
+            if (confirmed && !finished && !poppingRef.current) toggleDone(id);
+            return;
+        }
         if (openId === id) return;
         closePlanet();
         const body = bodiesRef.current.get(id);
@@ -301,6 +447,206 @@ export default function TodoDashBoard({
             }
         });
     };
+
+    const onStatusRef = useRef(onStatus);
+    useEffect(() => {
+        onStatusRef.current = onStatus;
+    });
+
+    // Dragging a planet onto the line (or off it). Only while the panel is open
+    // and the plan is not confirmed; otherwise planets behave as before.
+    const onGrab = (id: string, event: React.PointerEvent<HTMLElement>) => {
+        if (!planRef.current.open || confirmed || openId || event.button !== 0) {
+            return;
+        }
+        const item = itemsRef.current.find((it) => it.id === id);
+        const body = bodiesRef.current.get(id);
+        if (!item || item.status === 'DONE' || !body) return;
+        event.preventDefault(); // no text selection while dragging
+
+        dragRef.current = {
+            id,
+            sx: event.clientX,
+            sy: event.clientY,
+            moved: false,
+            minutes: null,
+        };
+
+        const move = (ev: PointerEvent) => {
+            const d = dragRef.current;
+            if (!d) return;
+            if (!d.moved) {
+                if (Math.hypot(ev.clientX - d.sx, ev.clientY - d.sy) < 5) return;
+                d.moved = true;
+                body.mode = 'drag';
+                body.hold = false;
+                setDrag({ id, minutes: null });
+            }
+            const { start, end } = planRef.current;
+            const box = planBox(window.innerWidth, window.innerHeight, false);
+            const onLine =
+                ev.clientX > box.left - 20 &&
+                ev.clientY > box.lineTop - 24 &&
+                ev.clientY < box.lineBottom + 24;
+            let minutes: number | null = null;
+            if (onLine) {
+                minutes = minutesAtY(box, ev.clientY, start, end);
+                body.tx = box.lineX - body.box / 2;
+                body.ty = yOfMinutes(box, minutes, start, end) - body.box / 2;
+                body.dragDia = PLAN_DIA;
+            } else {
+                body.tx = ev.clientX - body.box / 2;
+                body.ty = ev.clientY - body.box / 2;
+                body.dragDia = null;
+            }
+            if (minutes !== d.minutes) {
+                d.minutes = minutes;
+                setDrag({ id, minutes });
+            }
+        };
+
+        const up = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
+            const d = dragRef.current;
+            dragRef.current = null;
+            if (!d?.moved) return;
+            suppressClickRef.current = true;
+            setTimeout(() => {
+                suppressClickRef.current = false;
+            }, 0);
+
+            body.mode = 'drift';
+            body.dragDia = null;
+            const angle = Math.random() * Math.PI * 2;
+            body.vx = Math.cos(angle) * body.cruise;
+            body.vy = Math.sin(angle) * body.cruise;
+            // Update the loop's copy now, so the planet does not drift for a frame.
+            const nextSlots = { ...planRef.current.slots };
+            if (d.minutes !== null) {
+                nextSlots[id] = d.minutes;
+                placeOnPlan(id, d.minutes);
+            } else {
+                delete nextSlots[id];
+                unplace(id);
+            }
+            planRef.current = { ...planRef.current, slots: nextSlots };
+            setDrag(null);
+        };
+
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+    };
+
+    const togglePlan = () => {
+        closePlanet();
+        setMenuOpen(false);
+        if (!planOpen) startDay(todayKey());
+        setPlanOpen((open) => !open);
+    };
+
+    const onPlanRange = (start: number, end: number): string | null => {
+        if (planned.some((row) => row.minutes < start)) {
+            return `A planet is planned before ${formatMinutes(start)}.`;
+        }
+        if (planned.some((row) => row.minutes >= end)) {
+            return `A planet is planned after ${formatMinutes(end)}.`;
+        }
+        setRange(start, end);
+        return null;
+    };
+
+    const onConfirmPlan = (): string | null => {
+        if (planned.length === 0) return 'Put a planet on the line first.';
+        setConfirmed(true);
+        setFlashKey((key) => key + 1);
+        // The planets light up one after another as the shine passes.
+        if (!prefersReducedMotion()) {
+            planned.forEach((row, index) => {
+                elementsRef.current.get(row.id)?.animate(
+                    [
+                        { filter: 'brightness(1)' },
+                        { filter: 'brightness(2.4)' },
+                        { filter: 'brightness(1)' },
+                    ],
+                    { duration: 600, delay: 450 + index * 90 },
+                );
+            });
+        }
+        return null;
+    };
+
+    const onCreatePlanned = async (
+        title: string,
+        minutes: number,
+    ): Promise<string | null> => {
+        const formData = new FormData();
+        formData.set('title', title);
+        formData.set('content', '');
+        const result = await addTodoAction(INITIAL_ACTION_STATE, formData);
+        if (!result.success) {
+            return (
+                result.errors?.title ??
+                result.message ??
+                'Could not add the todo.'
+            );
+        }
+        const id = (result.data as { id: string } | undefined)?.id;
+        if (id) placeOnPlan(id, minutes);
+        return null;
+    };
+
+    // When every planned todo is ticked off, they pop one by one (earliest first),
+    // are saved as Done, and the day is complete.
+    const allPlanDone =
+        confirmed &&
+        !finished &&
+        planned.length > 0 &&
+        planned.every((row) => row.done);
+    useEffect(() => {
+        if (!allPlanDone || poppingRef.current) return;
+        poppingRef.current = true;
+        const order = planned.map((row) => row.id);
+        const timers = popTimersRef.current;
+        order.forEach((id, index) => {
+            timers.push(
+                setTimeout(
+                    () => onStatusRef.current(id, 'DONE'),
+                    350 + index * POP_GAP_MS,
+                ),
+            );
+        });
+        timers.push(
+            setTimeout(
+                () => {
+                    finishPlan();
+                    poppingRef.current = false;
+                },
+                350 + order.length * POP_GAP_MS + 300,
+            ),
+        );
+    }, [allPlanDone, planned, finishPlan]);
+
+    // The panel shows the dragged planet at the time under it,
+    // or leaves it out while it is off the line.
+    let planRows = planned;
+    if (drag) {
+        planRows = planned.filter((row) => row.id !== drag.id);
+        if (drag.minutes !== null) {
+            const item = optimisticItems.find((it) => it.id === drag.id);
+            planRows.push({
+                id: drag.id,
+                title: item?.title ?? '',
+                minutes: drag.minutes,
+                done: false,
+            });
+        }
+    }
+    const plannedIds = new Set(
+        planOpen && planHydrated ? planRows.map((row) => row.id) : [],
+    );
 
     const onLike = (item: Todo) => {
         if (likedIds.has(item.id)) removePin(item.id);
@@ -406,6 +752,14 @@ export default function TodoDashBoard({
                 >
                     * dotos
                 </button>
+                <button
+                    type="button"
+                    className="void-plan-tab"
+                    aria-pressed={planOpen}
+                    onClick={togglePlan}
+                >
+                    * plan today?
+                </button>
                 {isPending && <span className="void-sync">syncing...</span>}
                 {menuOpen && (
                     <div id="void-tab-list" className="void-tab-list" role="tablist">
@@ -433,6 +787,22 @@ export default function TodoDashBoard({
                 )}
             </nav>
 
+            {planOpen && planHydrated && (
+                <PlanToday
+                    rows={planRows}
+                    start={planStart}
+                    end={planEnd}
+                    confirmed={confirmed}
+                    finished={finished}
+                    flashKey={flashKey}
+                    onRange={onPlanRange}
+                    onConfirm={onConfirmPlan}
+                    onEdit={() => setConfirmed(false)}
+                    onPlanMore={clearPlan}
+                    onCreate={onCreatePlanned}
+                />
+            )}
+
             {optimisticItems.map((item) => (
                 <TodoPlanet
                     key={item.id}
@@ -449,6 +819,12 @@ export default function TodoDashBoard({
                     onHold={onHold}
                     onDeleted={() => setOpenId(null)}
                     register={register}
+                    planned={plannedIds.has(item.id)}
+                    planDone={
+                        plannedIds.has(item.id) && doneIds.includes(item.id)
+                    }
+                    dragging={drag?.id === item.id}
+                    onGrab={planOpen ? onGrab : undefined}
                 />
             ))}
 

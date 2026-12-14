@@ -490,6 +490,207 @@ body {
     color: var(--v-ink);
 }
 
+/* "plan today?": a tab beside "* dotos" and a line panel on the right */
+.void-plan-tab {
+    color: var(--v-grey);
+    padding: 2px 0;
+    border-bottom: 1px solid transparent;
+    white-space: nowrap;
+}
+.void-plan-tab:hover {
+    color: var(--v-ink);
+}
+.void-plan-tab[aria-pressed='true'] {
+    color: var(--v-ink);
+    border-color: var(--v-ink);
+}
+.void-plan {
+    position: fixed;
+    z-index: 1;
+    right: 0;
+    top: 44px;
+    border-left: 1px solid #2a2a2a;
+    overflow: hidden;
+    animation: void-plan-in 0.35s ease-out;
+}
+@keyframes void-plan-in {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+.void-plan-sweep {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -60%;
+    height: 60%;
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0)
+    );
+}
+.void-plan-range {
+    position: absolute;
+    left: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--v-grey);
+    transition: opacity 0.4s;
+}
+.void-plan.locked .void-plan-range {
+    opacity: 0;
+    pointer-events: none;
+}
+.void-plan-time {
+    width: 62px;
+    height: 24px;
+    background: var(--v-void);
+    color: var(--v-ink);
+    border: 1px solid var(--v-faint);
+    border-radius: 6px;
+    padding: 0 6px;
+    text-align: center;
+}
+.void-plan-time:focus {
+    border-color: var(--v-ink);
+    outline: 0;
+}
+.void-plan-time.bad {
+    border-color: #a33;
+}
+.void-plan-line {
+    position: absolute;
+    width: 21px;
+    margin-left: -10px;
+    cursor: pointer;
+    transition:
+        top 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+        height 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 0.9s;
+}
+.void-plan-line i {
+    position: absolute;
+    left: 10px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--v-rim);
+}
+.void-plan.locked .void-plan-line {
+    cursor: default;
+}
+.void-plan.finished .void-plan-line {
+    opacity: 0.15;
+}
+.void-plan-hint,
+.void-plan-at,
+.void-plan-title {
+    position: absolute;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    pointer-events: none;
+}
+.void-plan-hint {
+    color: var(--v-grey);
+}
+.void-plan-at,
+.void-plan-title {
+    color: var(--v-ink);
+    transition: top 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.void-plan-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.void-plan-row.done .void-plan-at,
+.void-plan-row.done .void-plan-title {
+    color: var(--v-grey);
+}
+.void-plan-row.done .void-plan-title {
+    text-decoration: line-through;
+}
+.void-plan-new {
+    position: absolute;
+    left: 28px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transform: translateY(-50%);
+    z-index: 2;
+}
+.void-plan-new .void-input {
+    min-width: 0;
+    height: 26px;
+}
+.void-plan-msg {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 50px;
+    text-align: center;
+    color: var(--v-grey);
+}
+.void-plan-cf {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    color: var(--v-ink);
+    border: 1px solid var(--v-rim);
+    border-radius: 8px;
+    padding: 6px 16px;
+    white-space: nowrap;
+    transition:
+        color 0.3s,
+        border-color 0.3s;
+}
+.void-plan.locked .void-plan-cf,
+.void-plan.finished .void-plan-cf {
+    color: var(--v-faint);
+    border-color: transparent;
+}
+.void-plan.locked .void-plan-cf:hover,
+.void-plan.finished .void-plan-cf:hover {
+    color: var(--v-grey);
+}
+.void-plan-fin {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 45%;
+    text-align: center;
+    color: var(--v-ink);
+    animation: void-plan-fade 1s;
+}
+.void-plan-fin span {
+    display: block;
+    margin-top: 6px;
+    color: var(--v-grey);
+}
+@keyframes void-plan-fade {
+    from {
+        opacity: 0;
+    }
+}
+/* A planet on the line: the board shrinks it, the panel writes its title beside it */
+.pl.planned .tx {
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.pl.plan-done {
+    opacity: 0.3;
+}
+.pl.dragging {
+    z-index: 7;
+}
+
 @keyframes void-pop {
     50% {
         transform: scale(1.7) rotate(-12deg);

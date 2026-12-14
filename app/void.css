@@ -66,20 +66,40 @@ body {
     z-index: 4;
     top: 14px;
     left: 16px;
-    right: 16px;
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
+    gap: 18px;
     align-items: baseline;
 }
 .void-brand {
     font-weight: 700;
-    margin-right: 6px;
+    color: var(--v-ink);
+    padding: 2px 0;
+}
+.void-brand::after {
+    content: ' +';
+    color: var(--v-grey);
+}
+.void-brand[aria-expanded='true']::after {
+    content: ' -';
+}
+/* Dropdown under "* dotos": one tab per line */
+.void-tab-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 14px 10px 10px;
+    border-left: 1px solid var(--v-grey);
+    background: rgba(0, 0, 0, 0.85);
 }
 .void-tab {
     color: var(--v-grey);
     padding: 2px 0;
     border-bottom: 1px solid transparent;
+    white-space: nowrap;
 }
 .void-tab:hover {
     color: var(--v-ink);

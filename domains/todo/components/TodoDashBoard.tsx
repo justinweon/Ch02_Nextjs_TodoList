@@ -68,6 +68,7 @@ export default function TodoDashBoard({
     initialTab,
 }: TodoDashBoardProps): React.JSX.Element {
     const [tab, setTab] = useState<VoidTab>(initialTab);
+    const [menuOpen, setMenuOpen] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
     // Done planets are hidden, except while the Done tab is summoning them.
     const [showDone, setShowDone] = useState(initialTab === 'DONE');
@@ -389,26 +390,47 @@ export default function TodoDashBoard({
 
     return (
         <>
-            <nav className="void-tabs" role="tablist" aria-label="Todo filters">
-                <span className="void-brand">* dotos</span>
-                {VOID_TABS.map(({ key, label }) => {
-                    const count = optimisticItems.filter((item) =>
-                        matches(item, key),
-                    ).length;
-                    return (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            className="void-tab"
-                            aria-selected={tab === key}
-                            onClick={() => gather(key)}
-                        >
-                            {label} {String(count).padStart(2, '0')}
-                        </button>
-                    );
-                })}
+            <nav
+                className="void-tabs"
+                aria-label="Todo filters"
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape') setMenuOpen(false);
+                }}
+            >
+                <button
+                    type="button"
+                    className="void-brand"
+                    aria-expanded={menuOpen}
+                    aria-controls="void-tab-list"
+                    onClick={() => setMenuOpen((open) => !open)}
+                >
+                    * dotos
+                </button>
                 {isPending && <span className="void-sync">syncing...</span>}
+                {menuOpen && (
+                    <div id="void-tab-list" className="void-tab-list" role="tablist">
+                        {VOID_TABS.map(({ key, label }) => {
+                            const count = optimisticItems.filter((item) =>
+                                matches(item, key),
+                            ).length;
+                            return (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    role="tab"
+                                    className="void-tab"
+                                    aria-selected={tab === key}
+                                    onClick={() => {
+                                        gather(key);
+                                        setMenuOpen(false);
+                                    }}
+                                >
+                                    {label} {String(count).padStart(2, '0')}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
             </nav>
 
             {optimisticItems.map((item) => (

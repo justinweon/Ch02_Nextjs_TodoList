@@ -81,38 +81,43 @@ export default function TodoPlanet({
                     open ? undefined : { width: Math.round(look.diameter * 0.74) }
                 }
             >
-                <div className="m">* todo {id.slice(0, 4)}</div>
                 <div className="h">{title}</div>
-                <div className="d">{toPlainText(item.content)}</div>
 
-                <div className="s" onClick={(e) => e.stopPropagation()}>
-                    {STATUS_ENTRIES.map(([value, label], index) => (
-                        <Fragment key={value}>
-                            {open && index > 0 && <span>/</span>}
-                            <button
-                                type="button"
-                                aria-pressed={value === status}
-                                aria-label={label}
-                                onClick={() => onStatus(id, value)}
-                            >
-                                {open ? label : label[0]}
-                            </button>
-                        </Fragment>
-                    ))}
-                    {likeReady ? (
-                        <button
-                            type="button"
-                            className="lk"
-                            aria-pressed={liked}
-                            aria-label={liked ? 'Unlike' : 'Like'}
-                            onClick={() => onLike(item)}
-                        >
-                            {liked ? '♥' : '♡'}
-                        </button>
-                    ) : (
-                        <span className="lk-wait" aria-hidden="true" />
-                    )}
-                </div>
+                {/* A closed planet shows only its title; description and status appear once it is opened. */}
+                {open && (
+                    <>
+                        <div className="d">{toPlainText(item.content)}</div>
+
+                        <div className="s" onClick={(e) => e.stopPropagation()}>
+                            {STATUS_ENTRIES.map(([value, label], index) => (
+                                <Fragment key={value}>
+                                    {index > 0 && <span>/</span>}
+                                    <button
+                                        type="button"
+                                        aria-pressed={value === status}
+                                        aria-label={label}
+                                        onClick={() => onStatus(id, value)}
+                                    >
+                                        {label}
+                                    </button>
+                                </Fragment>
+                            ))}
+                            {likeReady ? (
+                                <button
+                                    type="button"
+                                    className="lk"
+                                    aria-pressed={liked}
+                                    aria-label={liked ? 'Unlike' : 'Like'}
+                                    onClick={() => onLike(item)}
+                                >
+                                    {liked ? '♥' : '♡'}
+                                </button>
+                            ) : (
+                                <span className="lk-wait" aria-hidden="true" />
+                            )}
+                        </div>
+                    </>
+                )}
 
                 {open && (
                     <div className="x" onClick={(e) => e.stopPropagation()}>

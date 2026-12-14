@@ -22,6 +22,10 @@ interface TodoPlanetProps {
     onHold: (id: string, hold: boolean) => void;
     onDeleted: () => void;
     register: (id: string, el: HTMLElement | null) => void;
+    planned?: boolean; // sits on the "plan today?" line
+    planDone?: boolean; // ticked off on today's plan
+    dragging?: boolean;
+    onGrab?: (id: string, event: React.PointerEvent<HTMLElement>) => void;
 }
 
 const TITLE_BASE_PX = 13; // normal title size; only titles that do not fit go smaller
@@ -43,6 +47,10 @@ export default function TodoPlanet({
     onHold,
     onDeleted,
     register,
+    planned = false,
+    planDone = false,
+    dragging = false,
+    onGrab,
 }: TodoPlanetProps): React.JSX.Element {
     const { id, title, status } = item;
     const look = planetLook(id);
@@ -92,6 +100,9 @@ export default function TodoPlanet({
         open && 'open',
         dim && 'dim',
         gone && 'gone',
+        planned && 'planned',
+        planDone && 'plan-done',
+        dragging && 'dragging',
     ]
         .filter(Boolean)
         .join(' ');
@@ -109,6 +120,7 @@ export default function TodoPlanet({
             onKeyDown={(e) => {
                 if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(id);
             }}
+            onPointerDown={onGrab && ((e) => onGrab(id, e))}
             onPointerEnter={() => onHold(id, true)}
             onPointerLeave={() => onHold(id, false)}
             onFocus={() => onHold(id, true)}

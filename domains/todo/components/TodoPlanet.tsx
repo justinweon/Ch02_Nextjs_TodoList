@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment } from 'react';
+import { Fragment, useLayoutEffect, useRef } from 'react';
 import { STATUS_ENTRIES, TODO_STATUS_MAP } from '../constants/todo.constants';
 import type { Todo, TodoStatus } from '../types/todo.types';
 import { BOX_RATIO, planetLook, toPlainText } from '../utils/planetLook';
@@ -24,6 +24,9 @@ interface TodoPlanetProps {
     register: (id: string, el: HTMLElement | null) => void;
 }
 
+const TITLE_BASE_PX = 13; // normal title size; only titles that do not fit go smaller
+const TITLE_MIN_PX = 6;
+
 // One todo drawn as a planet. It only renders and reports clicks;
 // the board owns the data and moves the element around the screen.
 export default function TodoPlanet({
@@ -44,6 +47,44 @@ export default function TodoPlanet({
     const { id, title, status } = item;
     const look = planetLook(id);
     const box = Math.round(look.diameter * BOX_RATIO);
+    const titleRef = useRef<HTMLDivElement>(null);
+
+    // Each closed planet fits its own title: it stays at the normal size when it fits,
+    // and only a title too big for its planet is made smaller, until all of it shows.
+    // Words are never split, so the longest word also decides how small it must go.
+    // An open planet keeps the size from CSS.
+    useLayoutEffect(() => {
+        const el = titleRef.current;
+        if (!el) return;
+
+        const fit = () => {
+            el.style.overflowWrap = '';
+            if (open) {
+                el.style.fontSize = '';
+                return;
+            }
+            const maxHeight = look.diameter * 0.62;
+            const overflows = () =>
+                el.scrollHeight > maxHeight || el.scrollWidth > el.clientWidth;
+            let size = TITLE_BASE_PX;
+            el.style.fontSize = `${size}px`;
+            while (size > TITLE_MIN_PX && overflows()) {
+                size -= 0.5;
+                el.style.fontSize = `${size}px`;
+            }
+            // Last resort: a word too long even at the smallest size may break.
+            if (el.scrollWidth > el.clientWidth) el.style.overflowWrap = 'anywhere';
+        };
+
+        fit();
+        // The web font can load after the first measure and is wider than the
+        // fallback, so measure again once it is ready.
+        let alive = true;
+        document.fonts?.ready.then(() => alive && fit());
+        return () => {
+            alive = false;
+        };
+    }, [title, look.diameter, open]);
 
     const className = [
         'pl',
@@ -81,7 +122,9 @@ export default function TodoPlanet({
                     open ? undefined : { width: Math.round(look.diameter * 0.74) }
                 }
             >
-                <div className="h">{title}</div>
+                <div className="h" ref={titleRef}>
+                    {title}
+                </div>
 
                 {/* A closed planet shows only its title; description and status appear once it is opened. */}
                 {open && (

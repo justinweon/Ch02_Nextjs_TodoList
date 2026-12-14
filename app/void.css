@@ -251,14 +251,14 @@ body {
     color: var(--v-grey);
     text-transform: uppercase;
 }
+/* Closed planets: TodoPlanet shrinks the font until the whole title fits.
+   Lines break only between words (keep-all keeps Korean words whole too). */
 .pl .h {
     font-size: 13px;
     line-height: 1.15;
     margin: 2px 0 3px;
-    overflow-wrap: anywhere;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    word-break: keep-all;
+    overflow-wrap: normal;
     overflow: hidden;
 }
 .pl.done .h {
@@ -340,6 +340,7 @@ body {
     font-size: 22px;
     margin: 6px 0 8px;
     display: block;
+    overflow-wrap: break-word; /* only a word wider than the planet is split */
 }
 .pl.open .d {
     white-space: normal;

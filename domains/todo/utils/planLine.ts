@@ -4,8 +4,8 @@
 
 const PANEL_TOP = 44; // below the tabs
 const PANEL_BOTTOM = 56; // above the command line
-const PANEL_MAX_W = 290;
-export const LINE_LEFT = 80; // the line's x inside the panel
+const PANEL_MAX_W = 310;
+export const LINE_LEFT = 104; // the line's x inside the panel
 export const SNAP_MIN = 5;
 
 // Planets shrink to this diameter on the line (a little bigger once confirmed).
